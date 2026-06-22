@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A0A14">
+<title>LEVERAGE OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="script.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+--bg:#0A0A14;--card:#111122;--card2:#17172A;--border:#22223A;
+--gold:#F5B800;--gold-l:rgba(245,184,0,.14);--gold-b:rgba(245,184,0,.35);
+--cyan:#00D4FF;--cyan-l:rgba(0,212,255,.12);
+--green:#00F593;--green-l:rgba(0,245,147,.12);
+--red:#FF4060;--red-l:rgba(255,64,96,.12);
+--text:#E8E4D9;--muted:#62628A;
+--fd:'Syne',sans-serif;--fb:'DM Sans',system-ui,sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--fb);-webkit-font-smoothing:antialiased}
+/* AUTH SCREEN */
+#auth-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px}
+#auth-screen.hide{display:none}
+.auth-logo{font-family:var(--fd);font-size:11px;letter-spacing:.35em;color:var(--gold);margin-bottom:8px}
+.auth-title{font-family:var(--fd);font-size:42px;font-weight:800;line-height:1;text-align:center;margin-bottom:10px}
+.auth-sub{font-size:13px;color:var(--muted);text-align:center;line-height:1.7;max-width:280px;margin-bottom:40px}
+.auth-glow{width:180px;height:180px;background:radial-gradient(circle,rgba(245,184,0,.18) 0%,transparent 70%);position:absolute;top:50%;left:50%;transform:translate(-50%,-130%);pointer-events:none}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:300px;padding:16px 24px;background:#fff;color:#1f1f1f;border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--fb);transition:transform .15s,box-shadow .15s}
+.btn-google:active{transform:scale(.97)}
+.google-icon{width:20px;height:20px}
+.auth-note{font-size:11px;color:var(--muted);text-align:center;margin-top:16px;max-width:260px}
+/* MAIN APP */
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh;max-width:430px;margin:0 auto;position:relative;overflow:hidden}
+#hdr{padding:52px 20px 10px;flex-shrink:0}
+.hdr-row{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--fd);font-size:11px;font-weight:800;letter-spacing:.25em;color:var(--gold)}
+.pgttl{font-family:var(--fd);font-size:24px;font-weight:800;margin-top:2px}
+.dpill{background:var(--gold-l);border:1px solid var(--gold-b);border-radius:20px;padding:3px 10px;font-size:10px;color:var(--gold);font-weight:600;display:flex;align-items:center;gap:5px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-dot.off{background:var(--muted)}
+#pages{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 0 76px}
+#pages::-webkit-scrollbar{display:none}
+.pg{display:none;padding:14px 18px}
+.pg.on{display:block}
+#bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(11,11,22,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;align-items:center;padding:6px 0 max(18px,env(safe-area-inset-bottom));z-index:100}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 0;color:var(--muted);font-size:8px;letter-spacing:.08em;font-family:var(--fb);font-weight:600;transition:color .15s}
+.nb.on{color:var(--gold)}
+.nbic{width:34px;height:26px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.nb.on .nbic{background:var(--gold-l)}
+.nb svg{width:20px;height:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:11px}
+.card-sm{padding:11px;border-radius:12px}
+.card-g{border-color:var(--gold-b)}
+.slbl{font-size:10px;letter-spacing:.2em;color:var(--muted);font-weight:600;text-transform:uppercase;margin:12px 0 8px}
+.slbl:first-child{margin-top:0}
+.mblock{background:linear-gradient(135deg,var(--card) 0%,var(--card2) 100%);border:1px solid var(--gold-b);border-radius:20px;padding:22px 18px;margin-bottom:11px;position:relative;overflow:hidden}
+.mblock::after{content:'';position:absolute;top:-50px;right:-50px;width:130px;height:130px;background:radial-gradient(circle,var(--gold-l) 0%,transparent 70%);pointer-events:none}
+.mlbl{font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:700;text-transform:uppercase}
+.mval{font-family:var(--fd);font-size:60px;font-weight:800;color:var(--gold);line-height:1;margin:2px 0}
+.msub{font-size:11px;color:var(--muted)}
+.mbar{height:4px;background:var(--border);border-radius:2px;margin-top:14px;overflow:hidden}
+.mfill{height:100%;background:linear-gradient(90deg,var(--gold),#FFC107);border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.srow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:11px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px 10px;text-align:center}
+.sv{font-family:var(--fd);font-size:26px;font-weight:800;line-height:1}
+.sk{font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:.05em}
+.cg{color:var(--gold)}.cc{color:var(--cyan)}.cgr{color:var(--green)}.cr{color:var(--red)}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.trow:last-child{border-bottom:none}
+.tlbl{font-size:14px}.tsub{font-size:11px;color:var(--muted);margin-top:1px}
+.tog{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0}
+.tog.on{background:var(--gold)}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s}
+.tog.on::after{transform:translateX(20px)}
+.sgrp{margin-bottom:15px}
+.shdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.snm{font-size:12px;color:var(--muted);font-weight:500}
+.svl{font-family:var(--fd);font-size:18px;font-weight:800;color:var(--gold)}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--border);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;background:var(--gold);border-radius:50%;cursor:pointer;box-shadow:0 0 0 5px rgba(245,184,0,.18)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:12px;font-family:var(--fb);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .15s;width:100%}
+.btn-g{background:var(--gold);color:#000}
+.btn-g:active{transform:scale(.97)}
+.btn-o{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-o:active{background:var(--card2)}
+.btn-sm{padding:7px 14px;font-size:11px;width:auto;border-radius:9px}
+.btn-d{background:var(--red-l);border:1px solid rgba(255,64,96,.3);color:var(--red)}
+.igrp{margin-bottom:13px}
+.ilbl{font-size:11px;color:var(--muted);margin-bottom:5px;display:block;letter-spacing:.06em;font-weight:500}
+input[type=text],input[type=date],textarea,select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 13px;color:var(--text);font-family:var(--fb);font-size:14px;outline:none;-webkit-appearance:none;appearance:none}
+input[type=date]{color-scheme:dark}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{resize:none;min-height:110px;line-height:1.65}
+.mdrow{display:flex;gap:7px;margin-bottom:13px}
+.mdbtn{flex:1;text-align:center;padding:9px 3px;background:var(--card2);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:17px;transition:all .15s}
+.mdbtn.sel{border-color:var(--gold);background:var(--gold-l)}
+.mdlbl{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.03em}
+.je{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px;margin-bottom:9px;cursor:pointer;transition:border-color .15s}
+.je:active{border-color:var(--gold)}
+.jdt{font-size:11px;color:var(--muted);margin-bottom:5px}
+.jprv{font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+.pcrd{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:10px;position:relative;overflow:hidden;padding-left:19px}
+.pcrd::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%}
+.pcrd.idea::before{background:var(--gold)}
+.pcrd.building::before{background:var(--cyan)}
+.pcrd.shipped::before{background:var(--green)}
+.pcrd.archived::before{background:var(--muted)}
+.pch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px}
+.pcn{font-family:var(--fd);font-size:16px;font-weight:700;flex:1;margin-right:8px}
+.pcs{font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:20px;font-weight:700;white-space:nowrap}
+.s-idea{background:var(--gold-l);color:var(--gold)}
+.s-building{background:var(--cyan-l);color:var(--cyan)}
+.s-shipped{background:var(--green-l);color:var(--green)}
+.s-archived{background:rgba(98,98,138,.15);color:var(--muted)}
+.pcdesc{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:11px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pcact{display:flex;gap:7px;flex-wrap:wrap}
+.cwrap{position:relative;width:100%}
+.rprompt{background:var(--card2);border:1px solid var(--border);border-radius:13px;padding:13px;margin-bottom:11px}
+.rplbl{font-size:10px;letter-spacing:.15em;color:var(--gold);font-weight:700;text-transform:uppercase;margin-bottom:7px}
+.rph{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:11px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.rph:active{border-color:var(--gold)}
+.rpwk{font-size:11px;color:var(--muted)}
+.rppv{font-size:12px;color:var(--text);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ecell{border-radius:3px;background:var(--border);aspect-ratio:1}
+.e1{background:rgba(255,64,96,.45)}.e2{background:rgba(255,64,96,.25)}.e3{background:rgba(245,184,0,.3)}.e4{background:rgba(0,212,255,.4)}.e5{background:rgba(0,245,147,.5)}
+.ov{position:fixed;inset:0;background:rgba(8,8,20,.92);z-index:200;display:none;flex-direction:column;justify-content:flex-end}
+.ov.open{display:flex}
+.sh{background:var(--card);border-radius:20px 20px 0 0;border:1px solid var(--border);border-bottom:none;padding:18px 18px max(36px,env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+.shdl{width:34px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px}
+.shttl{font-family:var(--fd);font-size:20px;font-weight:800;margin-bottom:15px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;padding:9px 18px;border-radius:20px;font-weight:700;font-size:12px;z-index:400;opacity:0;transition:opacity .25s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1}
+.hd{display:flex;gap:8px;align-items:center}
+.hdot{width:6px;height:6px;border-radius:50%}
+.ins{display:flex;gap:9px;align-items:flex-start;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:11px;margin-bottom:8px}
+.insic{font-size:18px;flex-shrink:0}
+.instxt{font-size:12px;line-height:1.6;color:var(--text)}
+.instxt strong{color:var(--gold)}
+.usrrow{display:flex;align-items:center;gap:10px;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:11px}
+.usravt{width:36px;height:36px;border-radius:50%;background:var(--gold-l);border:1px solid var(--gold-b);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;overflow:hidden}
+.usravt img{width:100%;height:100%;border-radius:50%}
+.loadr{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.cfg-box{background:var(--card2);border:1px solid rgba(255,64,96,.35);border-radius:14px;padding:16px;margin-bottom:16px}
+.cfg-ttl{font-size:11px;letter-spacing:.15em;color:var(--red);font-weight:700;text-transform:uppercase;margin-bottom:8px}
+.cfg-code{font-size:11px;color:var(--text);font-family:monospace;line-height:1.8;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;word-break:break-all}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-glow"></div>
+  <div class="auth-logo">LEVERAGE OS</div>
+  <div class="auth-title">Your Life.<br>Your Data.<br>One Place.</div>
+  <div class="auth-sub">Sign in with Google to sync your habits, journal, projects and analytics across every device.</div>
+  <button class="btn-google" onclick="signIn()">
+    <svg class="google-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Continue with Google
+  </button>
+  <div class="auth-note" id="auth-note">Your data is private and stored under your Google account only.</div>
+</div>
+
+<!-- CONFIG MISSING WARNING (shown if Firebase not configured) -->
+<div id="config-warn" class="ov" style="z-index:998">
+<div class="sh">
+  <div class="shdl"></div>
+  <div class="shttl" style="color:var(--red)">⚠️ Setup Required</div>
+  <div class="cfg-box">
+    <div class="cfg-ttl">Firebase Config Missing</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">You need to fill in your Firebase project details in the HTML file. Open the file in any text editor, find <code style="color:var(--gold)">FIREBASE_CONFIG_HERE</code> and replace it.</p>
+    <p style="font-size:12px;color:var(--text);line-height:1.8">1. Go to <strong style="color:var(--cyan)">console.firebase.google.com</strong><br>2. Create a project (free)<br>3. Add a Web App → copy the config<br>4. Replace the config object in this file<br>5. Enable Firestore + Google Auth<br>6. Deploy to Firebase Hosting</p>
+  </div>
+  <p style="font-size:11px;color:var(--muted);text-align:center">See the setup guide in the README section below the HTML</p>
+</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+<header id="hdr">
+  <div class="hdr-row">
+    <span class="logo">LEVERAGE OS</span>
+    <div class="dpill"><div class="sync-dot" id="sync-dot"></div><span id="dpill-txt"></span></div>
+  </div>
+  <div class="pgttl" id="pgttl">Dashboard</div>
+</header>
+<div id="pages">
+  <div id="pg-dash" class="pg on"><div class="loadr">Loading...</div></div>
+  <div id="pg-daily" class="pg"></div>
+  <div id="pg-journal" class="pg"></div>
+  <div id="pg-projects" class="pg"></div>
+  <div id="pg-analytics" class="pg"></div>
+  <div id="pg-review" class="pg"></div>
+</div>
+<nav id="bnav">
+  <button class="nb on" onclick="showPg('dash')" id="nb-dash">
+    <div class="nbic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>HQ
+  </button>
+  <button class="nb" onclick="showPg('daily')" id="nb-daily">
+    <div class="nbic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>LOG
+  </button>
+  <button class="nb" onclick="showPg('journal')" id="nb-journal">
+    <div class="nbic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>MIND
+  </button>
+  <button class="nb" onclick="showPg('projects')" id="nb-projects">
+    <div class="nbic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>BUILD
+  </button>
+  <button class="nb" onclick="showPg('analytics')" id="nb-analytics">
+    <div class="nbic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>DATA
+  </button>
+</nav>
+</div>
+
+<!-- MODALS -->
+<div id="ov-journal" class="ov">
+<div class="sh">
+  <div class="shdl"></div>
+  <div class="shttl" id="jm-ttl">New Entry</div>
+  <div class="igrp"><label class="ilbl">DATE</label><input type="date" id="j-date"></div>
+  <div class="igrp">
+    <label class="ilbl">VIBE TODAY</label>
+    <div class="mdrow">
+      <div class="mdbtn" onclick="setMood('🔥')" data-m="🔥">🔥<div class="mdlbl">FIRED</div></div>
+      <div class="mdbtn" onclick="setMood('💪')" data-m="💪">💪<div class="mdlbl">SOLID</div></div>
+      <div class="mdbtn" onclick="setMood('😐')" data-m="😐">😐<div class="mdlbl">MEH</div></div>
+      <div class="mdbtn" onclick="setMood('⚡')" data-m="⚡">⚡<div class="mdlbl">WIRED</div></div>
+      <div class="mdbtn" onclick="setMood('😔')" data-m="😔">😔<div class="mdlbl">LOW</div></div>
+    </div>
+  </div>
+  <div class="igrp"><label class="ilbl">ENTRY — be raw, be honest</label><textarea id="j-content" placeholder="What happened? What did you feel? What did you learn? What are you building towards?"></textarea></div>
+  <button class="btn btn-g" onclick="saveJournal()">SAVE ENTRY</button>
+  <button class="btn btn-o" style="margin-top:8px" onclick="closeOv('ov-journal')">CANCEL</button>
+</div>
+</div>
+
+<div id="ov-jview" class="ov">
+<div class="sh">
+  <div class="shdl"></div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+    <div><div id="vj-date" style="font-size:12px;color:var(--muted)"></div><div id="vj-mood" style="font-size:24px;margin-top:2px"></div></div>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-o btn-sm" onclick="editCurrentJ()">Edit</button>
+      <button class="btn btn-d btn-sm" onclick="delCurrentJ()">Delete</button>
+    </div>
+  </div>
+  <div id="vj-content" style="font-size:14px;line-height:1.8;white-space:pre-wrap"></div>
+</div>
+</div>
+
+<div id="ov-proj" class="ov">
+<div class="sh">
+  <div class="shdl"></div>
+  <div class="shttl" id="pm-ttl">New Project</div>
+  <div class="igrp"><label class="ilbl">PROJECT NAME</label><input type="text" id="p-name" placeholder="What are you building?"></div>
+  <div class="igrp"><label class="ilbl">VISION / DESCRIPTION</label><textarea id="p-desc" placeholder="What is this? Why does it matter? What leverage does it create?"></textarea></div>
+  <div class="igrp"><label class="ilbl">STATUS</label>
+    <select id="p-status"><option value="Idea">💡 Idea</option><option value="Building">⚙️ Building</option><option value="Shipped">🚀 Shipped</option><option value="Archived">📦 Archived</option></select>
+  </div>
+  <div class="igrp"><label class="ilbl">LINK (optional)</label><input type="text" id="p-link" placeholder="https://..."></div>
+  <button class="btn btn-g" onclick="saveProject()">SAVE PROJECT</button>
+  <button class="btn btn-o" style="margin-top:8px" onclick="closeOv('ov-proj')">CANCEL</button>
+</div>
+</div>
+
+<div id="ov-review" class="ov">
+<div class="sh">
+  <div class="shdl"></div>
+  <div class="shttl">Weekly Review</div>
+  <div class="igrp"><label class="ilbl">WEEK OF</label><input type="date" id="r-week"></div>
+  <div class="rprompt"><div class="rplbl">What did I ship this week?</div><textarea id="r-shipped" placeholder="What got done? What moved?" style="min-height:80px"></textarea></div>
+  <div class="rprompt"><div class="rplbl">What created value?</div><textarea id="r-value" placeholder="What created real compounding leverage?" style="min-height:80px"></textarea></div>
+  <div class="rprompt"><div class="rplbl">Where did I waste time?</div><textarea id="r-waste" placeholder="Be brutally honest." style="min-height:80px"></textarea></div>
+  <div class="rprompt"><div class="rplbl">1-3 actions for next week</div><textarea id="r-next" placeholder="Specific. Leverage-creating. Concrete." style="min-height:80px"></textarea></div>
+  <button class="btn btn-g" onclick="saveReview()">LOCK IT IN</button>
+  <button class="btn btn-o" style="margin-top:8px" onclick="closeOv('ov-review')">CANCEL</button>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- <script>
+
+</script> -->
+
+<!--
+  LEVERAGE OS -- SETUP GUIDE
+             LEVERAGE OS — SETUP GUIDE (5 minutes)            
+  ================================================
+
+STEP 1 — Create Firebase Project (Free)
+  → Go to: https://console.firebase.google.com
+  → Click "Create a project" → name it (e.g. "leverage-os")
+  → Disable Google Analytics if you want (optional)
+
+STEP 2 — Enable Firestore Database
+  → In your project, go to "Firestore Database"
+  → Click "Create database"
+  → Choose "Start in production mode" (we'll add rules below)
+  → Pick any region (asia-south1 for India)
+
+STEP 3 — Add Firestore Security Rules
+  → In Firestore, click "Rules" tab → paste this:
+  
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /users/{userId}/{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+
+STEP 4 — Enable Google Authentication
+  → Go to "Authentication" → "Get started"
+  → Click "Sign-in method" → Enable "Google"
+  → Add your support email
+
+STEP 5 — Get Your Config & Fill It In
+  → Go to Project Settings (gear icon) → "Your apps"
+  → Click "Add app" → Web (</>)
+  → Register app (name it "leverage-os-web")
+  → Copy the firebaseConfig object
+  → Open THIS HTML FILE in any text editor (Notepad, VS Code, etc.)
+  → Find "PASTE_YOUR_API_KEY_HERE" and replace the whole config
+
+STEP 6 — Host It (so it works on your phone)
+
+  EASIEST OPTION — Firebase Hosting (recommended):
+  1. Install Node.js from nodejs.org
+  2. Open terminal/command prompt:
+     npm install -g firebase-tools
+     firebase login
+     firebase init hosting
+     (choose your project, set public folder to ".", single page app = NO)
+     Copy this HTML file into the folder as "index.html"
+     firebase deploy
+  3. You get a URL like: https://leverage-os-12345.web.app
+  4. Open that URL on your phone → Chrome menu → "Add to Home Screen"
+  5. It installs like a real app!
+
+  ALTERNATIVE — Netlify (even easier, no CLI):
+  1. Go to https://app.netlify.com/drop
+  2. Drag and drop this HTML file
+  3. You get a URL instantly
+  4. Go to Firebase → Authentication → Settings → Authorized domains
+     → Add your netlify URL (e.g. random-name.netlify.app)
+  5. Open on phone → Add to Home Screen
+
+That's it. Same URL = same data on every device. Real-time sync.
+-->
+<script src="script.js"></script>
+
+</body>
+</html>
